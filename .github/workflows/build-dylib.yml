@@ -1,0 +1,64 @@
+name: Build BrawlMod.dylib
+
+# Run it from your phone: GitHub app -> this repo -> Actions ->
+# "Build BrawlMod.dylib" -> Run workflow. When it finishes, open the run and
+# download the "BrawlMod-dylib" artifact. No Mac required on your side.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'BrawlMod/**'
+      - '.github/workflows/build-dylib.yml'
+
+jobs:
+  build:
+    runs-on: macos-14   # GitHub-hosted Apple Silicon macOS with Xcode
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          cmake --version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Build Dobby (arm64 / iphoneos, static)
+        run: |
+          set -eux
+          git clone --depth 1 https://github.com/jmpews/Dobby.git dobby-src
+          cmake -S dobby-src -B dobby-build \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDOBBY_DEBUG=OFF \
+            -DDOBBY_GENERATE_SHARED=OFF
+          cmake --build dobby-build --config Release -j"$(sysctl -n hw.ncpu)"
+
+      - name: Stage Dobby into BrawlMod/libs
+        run: |
+          set -eux
+          mkdir -p BrawlMod/libs
+          LIB="$(find dobby-build -name 'libdobby.a' | head -1)"
+          HDR="$(find dobby-src  -name 'dobby.h'    | head -1)"
+          test -n "$LIB" && test -n "$HDR"
+          cp "$LIB" BrawlMod/libs/libdobby.a
+          cp "$HDR" BrawlMod/libs/dobby.h
+          ls -la BrawlMod/libs
+
+      - name: Build dylib
+        run: |
+          set -eux
+          cd BrawlMod
+          make
+          file BrawlMod.dylib
+          otool -L BrawlMod.dylib || true
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BrawlMod-dylib
+          path: BrawlMod/BrawlMod.dylib
+          if-no-files-found: error

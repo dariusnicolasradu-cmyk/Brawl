@@ -227,7 +227,7 @@ static BrawlMenu* gMenu = nil;
 }
 
 - (void)onSwitch:(UISwitch*)sw {
-    void (^cb)(BOOL) = objc_getAssociatedObject(sw, "cb");
+    void (^cb)(BOOL) = (void (^)(BOOL))objc_getAssociatedObject(sw, "cb");
     if (cb) cb(sw.on);
 }
 @end

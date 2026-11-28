@@ -3,6 +3,7 @@
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #include <pthread.h>
+#include <unistd.h>
 #include "Offsets.h"
 #include "Memory.h"
 #include "Config.h"

@@ -2,6 +2,7 @@
 // Driven from a background loop in entry.mm (~120 Hz).
 #import <Foundation/Foundation.h>
 #include <atomic>
+#include <algorithm>
 #include <cmath>
 #include "Game.h"
 #include "Config.h"
